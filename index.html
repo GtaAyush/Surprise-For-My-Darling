@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>For My Darling 😉😘✨</title>
+<style>
+  :root {
+    --glass: rgba(18, 18, 36, 0.74);
+    --border: rgba(255, 255, 255, 0.15);
+    --accent: #ff6b9d;
+    --accent2: #8b5cf6;
+    --text: #f8fafc;
+    --muted: rgba(248, 250, 252, 0.68);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body, #app {
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+    overscroll-behavior: none; position: fixed; inset: 0;
+    background: radial-gradient(circle at 50% 35%, #131129 0%, #070712 65%, #030308 100%);
+    color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  #stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; }
+  #peekLayer {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; opacity: 0; transition: opacity 0.4s ease; padding: 72px 16px 190px; z-index: 5;
+  }
+  #peekLayer.visible { opacity: 0.94; }
+  #peekImg, #peekVideo { max-width: 100%; max-height: 100%; border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); object-fit: contain; display: none; }
+  #peekImg.show, #peekVideo.show { display: block; }
+  .top-bar {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; z-index: 20; pointer-events: none;
+  }
+  .brand-pill, .icon-btn, .bottom-dock, .drawer, .toast {
+    background: var(--glass); border: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .brand-pill {
+    pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+    border-radius: 999px; max-width: calc(100% - 138px); box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .pulse-dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 0 12px var(--accent); animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); opacity: 0.75; } }
+  .brand-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { pointer-events: auto; display: flex; gap: 7px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 50%; color: var(--text); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn.active { border-color: var(--accent); background: rgba(255,107,157,0.24); }
+  .icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .drawer {
+    position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 50px); right: 12px; width: 260px;
+    padding: 14px; border-radius: 18px; z-index: 30; display: none; flex-direction: column; gap: 12px;
+  }
+  .drawer.open { display: flex; }
+  .drawer h3 { font-size: 13px; font-weight: 700; }
+  .slider-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .note-input {
+    width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.08); color: var(--text); font-size: 12.5px; outline: none;
+  }
+  .drawer-row { display: flex; gap: 8px; }
+  .bottom-dock {
+    position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px;
+    max-width: 560px; margin: 0 auto; padding: 10px 11px; border-radius: 22px;
+    display: flex; flex-direction: column; gap: 7px; z-index: 20; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+  }
+  .now-playing {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 10px; border-radius: 12px; background: rgba(255,255,255,0.06); cursor: pointer;
+  }
+  .np-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .np-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; flex-shrink: 0; }
+  .np-eq span { width: 2.5px; height: 4px; border-radius: 2px; background: var(--accent); }
+  .now-playing.playing .np-eq span { animation: eq 0.8s ease-in-out infinite alternate; }
+  .now-playing.playing .np-eq span:nth-child(2) { animation-delay: 0.2s; }
+  .now-playing.playing .np-eq span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes eq { from { height: 3px; } to { height: 11px; } }
+  .np-text { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .np-lang { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(139,92,246,0.28); flex-shrink: 0; }
+  .caption-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .caption-text { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .photo-counter { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .chip-row {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); color: var(--text); font-size: 11px; font-weight: 500; cursor: pointer;
+  }
+  .chip.active { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+  .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .thumbs { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .thumbs::-webkit-scrollbar { display: none; }
+  .thumb-btn {
+    position: relative; width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+    border: 2px solid transparent; background: rgba(255,255,255,0.1); padding: 0; cursor: pointer;
+  }
+  .thumb-btn.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(255,107,157,0.5); }
+  .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vid-badge {
+    position: absolute; bottom: 2px; right: 2px; font-size: 8px; padding: 1px 3px;
+    border-radius: 4px; background: rgba(0,0,0,0.75); color: #fff; font-weight: 700;
+  }
+  .add-btn { color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .btn-group { display: flex; gap: 6px; flex-shrink: 0; }
+  .pill-btn {
+    padding: 7px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.08); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .pill-btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; }
+  .toast {
+    position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 54px); left: 50%;
+    transform: translateX(-50%) translateY(-8px); padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; opacity: 0; pointer-events: none; transition: 0.25s ease; z-index: 40; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .mobile-splash {
+    position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: rgba(6, 6, 15, 0.48); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: opacity 0.4s ease, visibility 0.4s ease; padding: 20px; cursor: pointer;
+  }
+  .mobile-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-card {
+    text-align: center; padding: 24px 26px; border-radius: 24px; max-width: 300px; width: 100%;
+    background: rgba(18, 18, 38, 0.88); border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.65), 0 0 36px rgba(255,107,157,0.22);
+  }
+  .splash-btn {
+    margin-top: 14px; width: 100%; padding: 12px 18px; border: none; border-radius: 999px;
+    font-size: 14px; font-weight: 700; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+  }
+  #fileInput { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <div id="peekLayer">
+    <img id="peekImg" alt="Original preview" />
+    <video id="peekVideo" playsinline webkit-playsinline="true" muted loop></video>
+  </div>
+  <video id="dotVideo" playsinline webkit-playsinline="true" muted loop preload="auto" style="position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0.001;pointer-events:none;"></video>
+  <audio id="songAudio" preload="auto" playsinline></audio>
+
+  <div class="top-bar">
+    <div class="brand-pill">
+      <span class="pulse-dot"></span>
+      <span class="brand-title" id="headerTitle">For My Darling 😉😘✨</span>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="peekBtn" aria-label="Peek original">
+        <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle music">
+        <svg id="soundIcon" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+      </button>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="drawer" id="settingsDrawer">
+    <h3>Customize Dot Art</h3>
+    <div>
+      <div class="slider-label"><span>Dot Detail</span><span id="densityVal">Crisp</span></div>
+      <input type="range" id="densitySlider" min="5" max="9" step="1" value="8" />
+    </div>
+    <div>
+      <div class="slider-label"><span>Dot Size</span><span id="sizeVal">0.8x</span></div>
+      <input type="range" id="sizeSlider" min="0.7" max="1.6" step="0.1" value="0.8" />
+    </div>
+    <div>
+      <div class="slider-label"><span>Title</span></div>
+      <input type="text" class="note-input" id="titleInput" value="For My Darling 😉😘✨" maxlength="34" />
+    </div>
+    <div class="drawer-row">
+      <button class="pill-btn" id="replayBtn" style="flex:1">Replay</button>
+      <button class="pill-btn primary" id="closeDrawerBtn" style="flex:1">Done</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="mobile-splash" id="mobileSplash">
+    <div class="splash-card">
+      <div style="font-size:28px;margin-bottom:6px">✨💖✨</div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:6px">For My Darling 😉😘✨</div>
+      <div style="font-size:12.5px;color:var(--muted);line-height:1.4">Tap once to unlock love songs, live dot videos & touch ripples</div>
+      <button class="splash-btn" id="splashStartBtn" type="button">Tap to Open 🎵</button>
+    </div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="now-playing" id="nowPlayingBar">
+      <div class="np-left">
+        <span class="np-eq"><span></span><span></span><span></span></span>
+        <span class="np-text" id="npText">Tap 🔊 to play love songs</span>
+      </div>
+      <span class="np-lang" id="npLang">Music</span>
+    </div>
+    <div class="caption-row">
+      <div class="caption-text" id="captionText">Every dot finds its way back to you ✨</div>
+      <span class="photo-counter" id="photoCounter">1 / 7</span>
+    </div>
+    <div class="chip-row" id="patternsRow">
+      <button class="chip active" data-pattern="heart">❤️ Heart</button>
+      <button class="chip" data-pattern="wink">😉 Wink</button>
+      <button class="chip" data-pattern="butterfly">🦋 Butterfly</button>
+      <button class="chip" data-pattern="rose">🌹 Rose</button>
+      <button class="chip" data-pattern="crown">👑 Crown</button>
+      <button class="chip" data-pattern="infinity">∞ Forever</button>
+      <button class="chip" data-pattern="moon">🌙 Moon</button>
+      <button class="chip" data-pattern="sparkle">⭐ Star</button>
+      <button class="chip" data-pattern="cutie">✨ Hey Cutie</button>
+      <button class="chip" data-pattern="fav">💫 Fav Human</button>
+    </div>
+    <div class="chip-row" id="modesRow">
+      <button class="chip active" data-mode="cosmic">Cosmic Dots</button>
+      <button class="chip" data-mode="halftone">Halftone</button>
+      <button class="chip" data-mode="neon">Neon Glow</button>
+      <button class="chip" data-mode="hearts">Heart Dots</button>
+      <button class="chip" data-mode="stars">Star Dots</button>
+    </div>
+    <div class="controls-row">
+      <div class="thumbs" id="thumbsRow"></div>
+      <div class="btn-group">
+        <button class="pill-btn" id="burstBtn">Burst</button>
+        <button class="pill-btn primary" id="autoBtn">Auto: On</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept="image/*,video/*" />
+</div>
+
+<script>
+(() => {
+  const MEDIA = [
+    { type: "image", src: "Screenshot 2026-12-26 151157.png", rotate: -90, caption: "Every single dot knows that smile 😉✨" },
+    { type: "image", src: "Screenshot 2026-12-26 151248.png", rotate: 0, caption: "Main character energy, effortlessly ✨" },
+    { type: "image", src: "Screenshot 2026-12-26 151330.png", rotate: 0, caption: "My favorite human in stardust 💫" },
+    { type: "image", src: "Screenshot 2026-12-26 151350.png", rotate: 0, caption: "Too cute to be real, honestly 😘" },
+    { type: "image", src: "Screenshot 2026-12-26 151425.png", rotate: 0, caption: "Glowing brighter than every star 🌟" },
+    { type: "video", src: "video1.mp4", thumb: "Screenshot 2026-12-26 151157.png", duration: 10000, caption: "Live moment #1 in glowing dots (10s) 🎬" },
+    { type: "video", src: "video2.mp4", thumb: "Screenshot 2026-12-26 151248.png", duration: 19000, caption: "Live moment #2 in glowing dots (19s) 🎬" }
+  ];
+
+  // Strictly non-Hindi love & caring songs (zero repeats)
+  const SONG_POOL = [
+    { id: "kulosa", title: "KU LO SA", artist: "Oxlade & Camila Cabello", lang: "Afrobeats", query: "KU LO SA Oxlade Camila Cabello", chords: [[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,392]] },
+    { id: "perfect", title: "Perfect", artist: "Ed Sheeran", lang: "English", query: "Perfect Ed Sheeran", chords: [[207.7,261.6,311.1,415.3],[174.6,207.7,261.6,349.2],[277.2,349.2,415.3,523.3],[311.1,392,466.2,587.3]] },
+    { id: "mipersona", title: "Mi Persona Favorita", artist: "Alejandro Sanz & Camila Cabello", lang: "Spanish", query: "Mi Persona Favorita Alejandro Sanz Camila Cabello", chords: [[293.7,370,440,554.4],[246.9,293.7,370,440],[196,246.9,293.7,370],[220,277.2,329.6,440]] },
+    { id: "lover", title: "Lover", artist: "Taylor Swift", lang: "English", query: "Lover Taylor Swift", chords: [[196,246.9,293.7,392],[293.7,370,440,587.3],[261.6,329.6,392,523.3],[220,261.6,329.6,440]] },
+    { id: "lavie", title: "La Vie En Rose", artist: "Édith Piaf", lang: "French", query: "La Vie En Rose Edith Piaf", chords: [[261.6,329.6,392,493.9],[220,261.6,329.6,440],[293.7,349.2,440,523.3],[196,246.9,293.7,349.2]] },
+    { id: "allofme", title: "All of Me", artist: "John Legend", lang: "English", query: "All of Me John Legend", chords: [[174.6,207.7,261.6,349.2],[277.2,349.2,415.3,523.3],[207.7,261.6,311.1,415.3],[311.1,392,466.2,587.3]] },
+    { id: "until", title: "Until I Found You", artist: "Stephen Sanchez", lang: "English", query: "Until I Found You Stephen Sanchez", chords: [[233.1,293.7,349.2,466.2],[293.7,349.2,440,587.3],[196,233.1,293.7,392],[174.6,220,261.6,349.2]] },
+    { id: "besame", title: "Bésame Mucho", artist: "Andrea Bocelli", lang: "Spanish", query: "Besame Mucho Andrea Bocelli", chords: [[293.7,349.2,440,523.3],[196,233.1,293.7,392],[220,277.2,329.6,440],[293.7,349.2,440,587.3]] },
+    { id: "sayyouwont", title: "Say You Won't Let Go", artist: "James Arthur", lang: "English", query: "Say You Wont Let Go James Arthur", chords: [[233.1,293.7,349.2,466.2],[174.6,220,261.6,349.2],[196,233.1,293.7,392],[311.1,392,466.2,587.3]] },
+    { id: "erestu", title: "Eres Tú", artist: "Mocedades", lang: "Spanish", query: "Eres Tu Mocedades", chords: [[261.6,329.6,392,523.3],[196,246.9,293.7,392],[220,261.6,329.6,440],[174.6,220,261.6,349.2]] },
+    { id: "standbyme", title: "Stand By Me", artist: "Ben E. King", lang: "English", query: "Stand By Me Ben E King", chords: [[220,277.2,329.6,440],[185,220,277.2,370],[293.7,370,440,587.3],[329.6,415.3,493.9,659.3]] },
+    { id: "contigo", title: "Contigo", artist: "Sebastián Yatra & Pablo Alborán", lang: "Spanish", query: "Contigo Sebastian Yatra Pablo Alboran", chords: [[261.6,329.6,392,493.9],[196,246.9,293.7,392],[220,261.6,329.6,440],[174.6,220,261.6,349.2]] },
+    { id: "goldenhour", title: "Golden Hour", artist: "JVKE", lang: "English", query: "Golden Hour JVKE", chords: [[329.6,415.3,493.9,659.3],[220,277.2,329.6,440],[246.9,311.1,370,493.9],[277.2,329.6,415.3,554.4]] },
+    { id: "diewithasmile", title: "Die With A Smile", artist: "Lady Gaga & Bruno Mars", lang: "English", query: "Die With A Smile Lady Gaga Bruno Mars", chords: [[220,277.2,329.6,415.3],[293.7,370,440,554.4],[185,220,277.2,370],[329.6,415.3,493.9,587.3]] },
+    { id: "jetelaisserai", title: "Je te laisserai des mots", artist: "Patrick Watson", lang: "French", query: "Je te laisserai des mots Patrick Watson", chords: [[261.6,329.6,392,493.9],[220,261.6,329.6,440],[174.6,220,261.6,329.6],[196,246.9,293.7,392]] },
+    { id: "thousandyears", title: "A Thousand Years", artist: "Christina Perri", lang: "English", query: "A Thousand Years Christina Perri", chords: [[233.1,293.7,349.2,466.2],[174.6,220,261.6,349.2],[196,233.1,293.7,392],[311.1,392,466.2,587.3]] },
+    { id: "amorcompleto", title: "Amor Completo", artist: "Mon Laferte", lang: "Spanish", query: "Amor Completo Mon Laferte", chords: [[261.6,329.6,392,523.3],[220,261.6,329.6,440],[293.7,349.2,440,523.3],[196,246.9,293.7,392]] },
+    { id: "canthelp", title: "Can't Help Falling in Love", artist: "Elvis Presley", lang: "English", query: "Cant Help Falling in Love Elvis Presley", chords: [[261.6,329.6,392,523.3],[329.6,392,493.9,659.3],[220,261.6,329.6,440],[174.6,220,261.6,349.2]] },
+    { id: "justtheway", title: "Just the Way You Are", artist: "Bruno Mars", lang: "English", query: "Just the Way You Are Bruno Mars", chords: [[174.6,220,261.6,349.2],[293.7,349.2,440,523.3],[233.1,293.7,349.2,466.2],[174.6,220,261.6,349.2]] },
+    { id: "rewritestars", title: "Rewrite The Stars", artist: "Zac Efron & Zendaya", lang: "English", query: "Rewrite The Stars Zac Efron Zendaya", chords: [[233.1,293.7,349.2,466.2],[174.6,220,261.6,349.2],[196,233.1,293.7,392],[311.1,392,466.2,587.3]] }
+  ];
+
+  const SEQUENCE = [
+    { type: "pattern", id: "heart", ms: 2600 }, { type: "media", idx: 0, ms: 7500 },
+    { type: "pattern", id: "wink", ms: 2400 },  { type: "media", idx: 1, ms: 7500 },
+    { type: "pattern", id: "butterfly", ms: 2400 }, { type: "media", idx: 2, ms: 7500 },
+    { type: "pattern", id: "rose", ms: 2400 },  { type: "media", idx: 3, ms: 7500 },
+    { type: "pattern", id: "crown", ms: 2400 }, { type: "media", idx: 4, ms: 7500 },
+    { type: "pattern", id: "infinity", ms: 2400 }, { type: "media", idx: 5, ms: 10000 },
+    { type: "pattern", id: "moon", ms: 2400 },  { type: "media", idx: 6, ms: 19000 },
+    { type: "pattern", id: "cutie", ms: 2600 }, { type: "pattern", id: "fav", ms: 2600 }
+  ];
+
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const off = document.createElement("canvas");
+  const offCtx = off.getContext("2d", { willReadFrequently: true });
+  const dotVideo = document.getElementById("dotVideo");
+  const peekLayer = document.getElementById("peekLayer");
+  const peekImg = document.getElementById("peekImg");
+  const peekVideo = document.getElementById("peekVideo");
+  const songAudio = document.getElementById("songAudio");
+  const headerTitle = document.getElementById("headerTitle");
+  const captionText = document.getElementById("captionText");
+  const photoCounter = document.getElementById("photoCounter");
+  const thumbsRow = document.getElementById("thumbsRow");
+  const nowPlayingBar = document.getElementById("nowPlayingBar");
+  const npText = document.getElementById("npText");
+  const npLang = document.getElementById("npLang");
+  const soundBtn = document.getElementById("soundBtn");
+  const soundIcon = document.getElementById("soundIcon");
+  const peekBtn = document.getElementById("peekBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const settingsDrawer = document.getElementById("settingsDrawer");
+  const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+  const densitySlider = document.getElementById("densitySlider");
+  const densityVal = document.getElementById("densityVal");
+  const sizeSlider = document.getElementById("sizeSlider");
+  const sizeVal = document.getElementById("sizeVal");
+  const titleInput = document.getElementById("titleInput");
+  const replayBtn = document.getElementById("replayBtn");
+  const burstBtn = document.getElementById("burstBtn");
+  const autoBtn = document.getElementById("autoBtn");
+  const fileInput = document.getElementById("fileInput");
+  const toastEl = document.getElementById("toast");
+  const mobileSplash = document.getElementById("mobileSplash");
+  const splashStartBtn = document.getElementById("splashStartBtn");
+
+  let W = 0, H = 0, dpr = 1, particles = [], bgStars = [];
+  let mode = "cosmic", sizeScale = 0.8, autoPlay = true, soundEnabled = false, peeking = false;
+  let activeKind = "pattern", activePatternId = "heart", currentIdx = 0, seqIdx = 0;
+  let videoSampleW = 0, videoSampleH = 0, videoFrameTick = 0, autoTimer = null, toastTimer = null;
+  let pointer = { x: -9999, y: -9999, active: false };
+  const imageCache = new Map();
+
+  const usedSongIds = new Set();
+  const mediaSongMap = new Map();
+  const previewCache = new Map();
+  let activeSong = null, audioCtx = null, chordTimer = null, chordStep = 0;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function fetchPreviewJSONP(query) {
+    return new Promise((resolve) => {
+      const cb = "itCb_" + Math.random().toString(36).slice(2);
+      const s = document.createElement("script");
+      const timer = setTimeout(() => { delete window[cb]; s.remove(); resolve(null); }, 6000);
+      window[cb] = (data) => {
+        clearTimeout(timer); delete window[cb]; s.remove();
+        const url = data && data.results && data.results[0] && data.results[0].previewUrl;
+        resolve(url || null);
+      };
+      s.src = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1&callback=${cb}`;
+      s.onerror = () => { clearTimeout(timer); delete window[cb]; s.remove(); resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function resolvePreviewUrl(song) {
+    if (previewCache.has(song.id)) return previewCache.get(song.id);
+    let url = null;
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(song.query)}&entity=song&limit=1`);
+      if (res.ok) {
+        const data = await res.json();
+        url = data.results && data.results[0] && data.results[0].previewUrl;
+      }
+    } catch (_) {}
+    if (!url) url = await fetchPreviewJSONP(song.query);
+    if (url) previewCache.set(song.id, url);
+    return url;
+  }
+
+  function getUniqueSong(mediaIdx) {
+    if (mediaSongMap.has(mediaIdx)) return mediaSongMap.get(mediaIdx);
+    let pick = SONG_POOL.find((s) => !usedSongIds.has(s.id));
+    if (!pick) {
+      const n = usedSongIds.size + 1;
+      const base = 196 + ((n * 17) % 120);
+      pick = {
+        id: "custom_" + n, title: `Stardust Serenade #${n}`, artist: "Love Chords", lang: "Ambient", query: "",
+        chords: [[base, base*1.25, base*1.5, base*2], [base*1.12, base*1.33, base*1.68, base*2.25]]
+      };
+    }
+    usedSongIds.add(pick.id);
+    mediaSongMap.set(mediaIdx, pick);
+    return pick;
+  }
+
+  function prewarmSongs() {
+    for (let i = 0; i < Math.min(7, SONG_POOL.length); i++) resolvePreviewUrl(SONG_POOL[i]);
+  }
+
+  function stopChordFallback() {
+    clearInterval(chordTimer); chordTimer = null;
+  }
+
+  function startChordFallback(song) {
+    stopChordFallback();
+    if (!soundEnabled || !song) return;
+    try {
+      const ctxA = ensureAudio();
+      const playChord = () => {
+        if (!soundEnabled) return;
+        const notes = song.chords[chordStep % song.chords.length];
+        chordStep++;
+        const now = ctxA.currentTime;
+        notes.forEach((f) => {
+          const o = ctxA.createOscillator(), g = ctxA.createGain();
+          o.type = "sine"; o.frequency.value = f;
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.04, now + 0.4);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+          o.connect(g); g.connect(ctxA.destination);
+          o.start(now); o.stop(now + 2.9);
+        });
+      };
+      playChord();
+      chordTimer = setInterval(playChord, 2600);
+      nowPlayingBar.classList.add("playing");
+    } catch (_) {}
+  }
+
+  function stopSong() {
+    stopChordFallback();
+    songAudio.pause();
+    nowPlayingBar.classList.remove("playing");
+  }
+
+  function playSongForMedia(mediaIdx) {
+    const song = getUniqueSong(mediaIdx);
+    activeSong = song;
+    npText.textContent = `${song.title} — ${song.artist}`;
+    npLang.textContent = song.lang;
+    if (!soundEnabled) return;
+    stopSong();
+    const cached = previewCache.get(song.id);
+    if (cached) {
+      songAudio.src = cached;
+      songAudio.loop = true;
+      songAudio.volume = 0.85;
+      songAudio.play().then(() => nowPlayingBar.classList.add("playing")).catch(() => startChordFallback(song));
+      return;
+    }
+    if (!song.query) { startChordFallback(song); return; }
+    resolvePreviewUrl(song).then((url) => {
+      if (!soundEnabled || activeSong !== song) return;
+      if (url) {
+        songAudio.src = url;
+        songAudio.loop = true;
+        songAudio.volume = 0.85;
+        songAudio.play().then(() => nowPlayingBar.classList.add("playing")).catch(() => startChordFallback(song));
+      } else {
+        startChordFallback(song);
+      }
+    });
+  }
+
+  function getPlayBounds() {
+    const topPad = 68, botPad = 215;
+    return { x: 14, y: topPad, w: Math.max(180, W - 28), h: Math.max(180, H - topPad - botPad) };
+  }
+
+  function syncParticles(targets, explode) {
+    const need = targets.length;
+    while (particles.length < need) {
+      particles.push({
+        x: W * 0.5 + (Math.random() - 0.5) * W * 0.7,
+        y: H * 0.45 + (Math.random() - 0.5) * H * 0.5,
+        vx: 0, vy: 0, tx: W * 0.5, ty: H * 0.45,
+        r: 255, g: 130, b: 180, tr: 255, tg: 130, tb: 180,
+        lum: 0.8, baseR: 2.0, gx: -1, gy: -1
+      });
+    }
+    if (particles.length > need) particles.length = need;
+    for (let i = 0; i < need; i++) {
+      const p = particles[i], t = targets[i];
+      p.tx = t.x; p.ty = t.y; p.tr = t.r; p.tg = t.g; p.tb = t.b;
+      p.lum = t.lum; p.baseR = t.baseR; p.gx = t.gx ?? -1; p.gy = t.gy ?? -1;
+      if (explode) {
+        const a = Math.random() * Math.PI * 2, spd = 5 + Math.random() * 14;
+        p.vx += Math.cos(a) * spd; p.vy += Math.sin(a) * spd;
+      }
+    }
+  }
+
+  function buildTargetsFromSource(source, sw, sh, rotateDeg, isVideo, explode) {
+    const b = getPlayBounds();
+    const rot = Math.abs(rotateDeg) === 90;
+    const effW = rot ? sh : sw, effH = rot ? sw : sh;
+    const scale = Math.min(b.w / effW, b.h / effH);
+    const drawW = effW * scale, drawH = effH * scale;
+    const ox = b.x + (b.w - drawW) / 2, oy = b.y + (b.h - drawH) / 2;
+    const density = parseInt(densitySlider.value, 10);
+    const step = Math.max(4, 13 - density);
+    const cols = Math.max(24, Math.floor(drawW / step));
+    const rows = Math.max(24, Math.floor(drawH / step));
+    off.width = cols; off.height = rows;
+    offCtx.clearRect(0, 0, cols, rows);
+    if (rotateDeg) {
+      offCtx.save();
+      offCtx.translate(cols / 2, rows / 2);
+      offCtx.rotate((rotateDeg * Math.PI) / 180);
+      offCtx.drawImage(source, -rows / 2, -cols / 2, rows, cols);
+      offCtx.restore();
+    } else {
+      offCtx.drawImage(source, 0, 0, cols, rows);
+    }
+    const data = offCtx.getImageData(0, 0, cols, rows).data;
+    const targets = [];
+    const baseR = Math.max(1.35, step * 0.46);
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const idx = (y * cols + x) * 4;
+        const r = data[idx], g = data[idx + 1], bl = data[idx + 2], a = data[idx + 3];
+        if (!isVideo && a < 40) continue;
+        const lum = (0.299 * r + 0.587 * g + 0.114 * bl) / 255;
+        if (!isVideo && lum < 0.06) continue;
+        targets.push({
+          x: ox + (x + 0.5) * (drawW / cols), y: oy + (y + 0.5) * (drawH / rows),
+          r, g, b: bl, lum: Math.max(0.18, lum), baseR, gx: isVideo ? x : -1, gy: isVideo ? y : -1
+        });
+      }
+    }
+    if (isVideo) { videoSampleW = cols; videoSampleH = rows; }
+    syncParticles(targets, explode);
+  }
+
+  function buildPattern(id, explode) {
+    const b = getPlayBounds();
+    const size = Math.min(b.w, b.h, 320);
+    const cols = 92, rows = 92;
+    off.width = cols; off.height = rows;
+    offCtx.clearRect(0, 0, cols, rows);
+    offCtx.fillStyle = "#ff6b9d";
+    offCtx.strokeStyle = "#ff9ad5";
+    offCtx.textAlign = "center";
+    offCtx.textBaseline = "middle";
+    const glyphs = {
+      heart: "❤", wink: "😉", butterfly: "🦋", rose: "🌹", crown: "👑",
+      infinity: "∞", moon: "🌙", sparkle: "⭐", cutie: "Hey\nCutie", fav: "Fav\nHuman"
+    };
+    const label = glyphs[id] || "❤";
+    if (label.includes("\n")) {
+      const parts = label.split("\n");
+      offCtx.font = "900 24px -apple-system, sans-serif";
+      offCtx.fillText(parts[0], cols / 2, rows * 0.36);
+      offCtx.fillStyle = "#c084fc";
+      offCtx.fillText(parts[1], cols / 2, rows * 0.68);
+    } else {
+      offCtx.font = id === "infinity" ? "900 66px sans-serif" : "62px sans-serif";
+      offCtx.fillText(label, cols / 2, rows * 0.54);
+    }
+    const data = offCtx.getImageData(0, 0, cols, rows).data;
+    const targets = [];
+    const ox = b.x + (b.w - size) / 2, oy = b.y + (b.h - size) / 2;
+    for (let y = 0; y < rows; y += 2) {
+      for (let x = 0; x < cols; x += 2) {
+        const i = (y * cols + x) * 4;
+        if (data[i + 3] < 45) continue;
+        const t = x / cols;
+        const r = Math.min(255, Math.round(data[i] * 0.55 + (255 * (1 - t) + 139 * t) * 0.45));
+        const g = Math.min(255, Math.round(data[i + 1] * 0.55 + (107 * (1 - t) + 92 * t) * 0.45));
+        const bl = Math.min(255, Math.round(data[i + 2] * 0.55 + (157 * (1 - t) + 246 * t) * 0.45));
+        targets.push({
+          x: ox + (x / cols) * size, y: oy + (y / rows) * size,
+          r, g, b: bl, lum: 0.9, baseR: 2.35, gx: -1, gy: -1
+        });
+      }
+    }
+    syncParticles(targets, explode);
+  }
+
+  function updateChips() {
+    document.querySelectorAll("#patternsRow .chip").forEach((c) => {
+      c.classList.toggle("active", activeKind === "pattern" && c.dataset.pattern === activePatternId);
+    });
+    document.querySelectorAll("#thumbsRow .thumb-btn[data-idx]").forEach((t) => {
+      t.classList.toggle("active", activeKind !== "pattern" && Number(t.dataset.idx) === currentIdx);
+    });
+  }
+
+  function selectPattern(id, explode) {
+    activeKind = "pattern"; activePatternId = id;
+    dotVideo.pause();
+    buildPattern(id, explode);
+    captionText.textContent = "Glowing stardust just for you ✨";
+    updateChips();
+  }
+
+  function selectMedia(idx, explode) {
+    currentIdx = idx;
+    const item = MEDIA[idx];
+    captionText.textContent = item.caption;
+    photoCounter.textContent = `${idx + 1} / ${MEDIA.length}`;
+    playSongForMedia(idx);
+
+    if (item.type === "video") {
+      activeKind = "video";
+      peekImg.classList.remove("show");
+      peekVideo.src = item.src;
+      peekVideo.classList.add("show");
+      if (peeking) peekVideo.play().catch(() => {});
+      dotVideo.src = item.src;
+      dotVideo.currentTime = 0;
+      const startDots = () => {
+        if (activeKind !== "video" || currentIdx !== idx || !dotVideo.videoWidth) return;
+        buildTargetsFromSource(dotVideo, dotVideo.videoWidth, dotVideo.videoHeight, 0, true, explode);
+      };
+      dotVideo.onloadeddata = startDots;
+      dotVideo.oncanplay = startDots;
+      dotVideo.onplaying = startDots;
+      dotVideo.onerror = () => showToast(`Missing ${item.src} in folder`);
+      dotVideo.play().catch(() => {});
+      updateChips();
+      return;
+    }
+
+    activeKind = "image";
+    dotVideo.pause();
+    peekVideo.pause();
+    peekVideo.classList.remove("show");
+    peekImg.src = item.src;
+    peekImg.classList.add("show");
+    if (imageCache.has(item.src)) {
+      const im = imageCache.get(item.src);
+      buildTargetsFromSource(im, im.naturalWidth, im.naturalHeight, item.rotate || 0, false, explode);
+    } else {
+      const im = new Image();
+      im.onload = () => {
+        imageCache.set(item.src, im);
+        if (activeKind === "image" && currentIdx === idx) {
+          buildTargetsFromSource(im, im.naturalWidth, im.naturalHeight, item.rotate || 0, false, explode);
+        }
+      };
+      im.onerror = () => showToast(`Missing ${item.src} in folder`);
+      im.src = item.src;
+    }
+    updateChips();
+  }
+
+  function renderThumbnails() {
+    thumbsRow.innerHTML = "";
+    MEDIA.forEach((m, i) => {
+      const btn = document.createElement("button");
+      btn.className = "thumb-btn";
+      btn.dataset.idx = i;
+      btn.innerHTML = `<img src="${m.thumb || m.src}" alt="Memory ${i + 1}">${m.type === "video" ? '<span class="vid-badge">VID</span>' : ""}`;
+      btn.addEventListener("click", () => { selectMedia(i, true); resetAutoTimer(); });
+      thumbsRow.appendChild(btn);
+    });
+    const add = document.createElement("button");
+    add.className = "thumb-btn add-btn";
+    add.textContent = "+";
+    add.title = "Add photo or video";
+    add.addEventListener("click", () => fileInput.click());
+    thumbsRow.appendChild(add);
+    updateChips();
+  }
+
+  function resetAutoTimer() {
+    clearTimeout(autoTimer);
+    if (!autoPlay) return;
+    const step = SEQUENCE[seqIdx % SEQUENCE.length];
+    autoTimer = setTimeout(() => {
+      seqIdx = (seqIdx + 1) % SEQUENCE.length;
+      const next = SEQUENCE[seqIdx];
+      if (next.type === "pattern") selectPattern(next.id, true);
+      else selectMedia(next.idx, true);
+      resetAutoTimer();
+    }, step.ms);
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bgStars = Array.from({ length: 65 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, p: Math.random() * 6.28
+    }));
+    if (activeKind === "pattern") buildPattern(activePatternId, false);
+    else if (activeKind === "video" && dotVideo.videoWidth) buildTargetsFromSource(dotVideo, dotVideo.videoWidth, dotVideo.videoHeight, 0, true, false);
+    else if (imageCache.has(MEDIA[currentIdx].src)) {
+      const im = imageCache.get(MEDIA[currentIdx].src);
+      buildTargetsFromSource(im, im.naturalWidth, im.naturalHeight, MEDIA[currentIdx].rotate || 0, false, false);
+    }
+  }
+
+  function drawShape(x, y, r) {
+    if (mode === "hearts") {
+      ctx.beginPath();
+      ctx.moveTo(x, y + r * 0.45);
+      ctx.bezierCurveTo(x - r * 1.1, y - r * 0.4, x - r * 0.6, y - r * 1.25, x, y - r * 0.55);
+      ctx.bezierCurveTo(x + r * 0.6, y - r * 1.25, x + r * 1.1, y - r * 0.4, x, y + r * 0.45);
+      ctx.fill();
+    } else if (mode === "stars") {
+      ctx.beginPath();
+      ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r * 0.35, y - r * 0.35);
+      ctx.lineTo(x + r * 1.3, y); ctx.lineTo(x + r * 0.35, y + r * 0.35);
+      ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r * 0.35, y + r * 0.35);
+      ctx.lineTo(x - r * 1.3, y); ctx.lineTo(x - r * 0.35, y - r * 0.35);
+      ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function render(now) {
+    ctx.fillStyle = "#06060f";
+    ctx.fillRect(0, 0, W, H);
+    bgStars.forEach((s) => {
+      const a = 0.25 + 0.45 * Math.sin(now * 0.0015 + s.p);
+      ctx.fillStyle = `rgba(220,210,255,${a.toFixed(2)})`;
+      ctx.fillRect(s.x, s.y, s.r, s.r);
+    });
+
+    if (activeKind === "video" && dotVideo.readyState >= 2 && videoSampleW > 0 && (++videoFrameTick % 2 === 0)) {
+      off.width = videoSampleW; off.height = videoSampleH;
+      offCtx.drawImage(dotVideo, 0, 0, videoSampleW, videoSampleH);
+      const px = offCtx.getImageData(0, 0, videoSampleW, videoSampleH).data;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (p.gx < 0) continue;
+        const k = (p.gy * videoSampleW + p.gx) * 4;
+        p.tr = px[k]; p.tg = px[k + 1]; p.tb = px[k + 2];
+        p.lum = Math.max(0.15, (0.299 * p.tr + 0.587 * p.tg + 0.114 * p.tb) / 255);
+      }
+    }
+
+    const colorLerp = activeKind === "video" ? 0.42 : 0.1;
+    const pulse = activeKind === "pattern" && activePatternId === "heart" ? 1 + 0.04 * Math.sin(now * 0.006) : 1;
+    const cx = W * 0.5, cy = H * 0.43;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const tx = cx + (p.tx - cx) * pulse, ty = cy + (p.ty - cy) * pulse;
+      p.vx = (p.vx + (tx - p.x) * 0.085) * 0.78;
+      p.vy = (p.vy + (ty - p.y) * 0.085) * 0.78;
+      if (pointer.active) {
+        const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;
+        if (d2 < 8100 && d2 > 1) {
+          const d = Math.sqrt(d2), f = (90 - d) / 90;
+          p.vx += (dx / d) * f * 8; p.vy += (dy / d) * f * 8;
+        }
+      }
+      p.x += p.vx; p.y += p.vy;
+      p.r += (p.tr - p.r) * colorLerp; p.g += (p.tg - p.g) * colorLerp; p.b += (p.tb - p.b) * colorLerp;
+      const rad = Math.max(0.85, p.baseR * (mode === "halftone" ? 0.35 + p.lum * 0.95 : 0.65 + p.lum * 0.5) * sizeScale);
+      if (mode === "neon") {
+        ctx.fillStyle = `rgba(${p.r|0},${p.g|0},${p.b|0},0.22)`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad * 2.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = `rgb(${p.r|0},${p.g|0},${p.b|0})`;
+      drawShape(p.x, p.y, rad);
+    }
+    requestAnimationFrame(render);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => { pointer = { x: e.clientX, y: e.clientY, active: true }; });
+  canvas.addEventListener("pointermove", (e) => { if (pointer.active) { pointer.x = e.clientX; pointer.y = e.clientY; } });
+  window.addEventListener("pointerup", () => { pointer.active = false; });
+
+  document.querySelectorAll("#patternsRow .chip").forEach((c) => {
+    c.addEventListener("click", () => { selectPattern(c.dataset.pattern, true); resetAutoTimer(); });
+  });
+  document.querySelectorAll("#modesRow .chip").forEach((c) => {
+    c.addEventListener("click", () => {
+      mode = c.dataset.mode;
+      document.querySelectorAll("#modesRow .chip").forEach((m) => m.classList.toggle("active", m === c));
+    });
+  });
+
+  peekBtn.addEventListener("click", () => {
+    peeking = !peeking;
+    peekBtn.classList.toggle("active", peeking);
+    peekLayer.classList.toggle("visible", peeking);
+    if (peeking && activeKind === "video") peekVideo.play().catch(() => {});
+    else peekVideo.pause();
+  });
+
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.classList.toggle("active", soundEnabled);
+    if (soundEnabled) {
+      ensureAudio();
+      soundIcon.innerHTML = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>';
+      playSongForMedia(currentIdx);
+      showToast("Love songs ON 🎵");
+    } else {
+      stopSong();
+      soundIcon.innerHTML = '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
+      showToast("Muted");
+    }
+  });
+  nowPlayingBar.addEventListener("click", () => soundBtn.click());
+
+  settingsBtn.addEventListener("click", () => settingsDrawer.classList.toggle("open"));
+  closeDrawerBtn.addEventListener("click", () => settingsDrawer.classList.remove("open"));
+  densitySlider.addEventListener("input", () => {
+    densityVal.textContent = ({ 5: "Light", 6: "Medium", 7: "High", 8: "Crisp", 9: "Ultra" })[densitySlider.value] || "Crisp";
+    resize();
+  });
+  sizeSlider.addEventListener("input", () => {
+    sizeScale = parseFloat(sizeSlider.value);
+    sizeVal.textContent = sizeScale.toFixed(1) + "x";
+  });
+  titleInput.addEventListener("input", () => {
+    headerTitle.textContent = titleInput.value.trim() || "For My Darling 😉😘✨";
+  });
+  replayBtn.addEventListener("click", () => {
+    settingsDrawer.classList.remove("open");
+    if (activeKind === "pattern") selectPattern(activePatternId, true);
+    else selectMedia(currentIdx, true);
+  });
+  burstBtn.addEventListener("click", () => {
+    particles.forEach((p) => { const a = Math.random() * 6.28, s = 8 + Math.random() * 14; p.vx += Math.cos(a) * s; p.vy += Math.sin(a) * s; });
+  });
+  autoBtn.addEventListener("click", () => {
+    autoPlay = !autoPlay;
+    autoBtn.textContent = autoPlay ? "Auto: On" : "Auto: Off";
+    autoBtn.classList.toggle("primary", autoPlay);
+    resetAutoTimer();
+  });
+
+  fileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const isVid = f.type && f.type.startsWith("video/");
+    const addEntry = (url) => {
+      MEDIA.push({ type: isVid ? "video" : "image", src: url, thumb: isVid ? MEDIA[0].src : url, rotate: 0, caption: isVid ? "New live dot video 🎬" : "New memory in dots ✨" });
+      SEQUENCE.push({ type: "media", idx: MEDIA.length - 1, ms: isVid ? 12000 : 7500 });
+      renderThumbnails();
+      selectMedia(MEDIA.length - 1, true);
+      resetAutoTimer();
+    };
+    if (isVid) addEntry(URL.createObjectURL(f));
+    else { const r = new FileReader(); r.onload = () => addEntry(r.result); r.readAsDataURL(f); }
+    fileInput.value = "";
+  });
+
+  function startExperience() {
+    if (mobileSplash.classList.contains("hidden")) return;
+    mobileSplash.classList.add("hidden");
+    ensureAudio();
+    if (!soundEnabled) soundBtn.click();
+    try {
+      const p = dotVideo.play();
+      if (p && p.then) p.then(() => { if (activeKind !== "video") dotVideo.pause(); }).catch(() => {});
+    } catch (_) {}
+  }
+  mobileSplash.addEventListener("click", startExperience);
+  splashStartBtn.addEventListener("click", (e) => { e.stopPropagation(); startExperience(); });
+
+  window.addEventListener("resize", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+
+  prewarmSongs();
+  renderThumbnails();
+  resize();
+  selectPattern("heart", true);
+  resetAutoTimer();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
